@@ -41,7 +41,7 @@ mvn -q compile exec:java
 | 15 | MCP 接入 | — |
 | 16 | 插件框架 + Web 对话 | Plugin SPI + ServiceLoader drop-in + headless TUI |
 
-Day 1–16 全部完成（对齐原作已发布的全部日更）。
+Day 1–16 已完成，Day 17+ 陆续补齐。
 
 ## MCP 快速上手（Day 15/16）
 

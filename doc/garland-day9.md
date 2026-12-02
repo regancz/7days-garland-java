@@ -50,7 +50,7 @@ public String delegate(String task) {
 
 规划纪律写进 system 提示，**每次请求临时前置**而不是塞进 history——
 压缩摘要里不会混入指令文本，切换会话也不会把指令存进 sessions.json。
-（原作还会在委派后用 `tool_choice` 强制模型更新 TODO；Java 版不强推
+（有的实现会在委派后用 `tool_choice` 强制模型更新 TODO；我们不强推
 ——SPI 无 tool_choice 且新模型拒绝强制调用，靠系统提示约束。）
 
 ## 小结

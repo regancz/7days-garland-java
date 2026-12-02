@@ -44,8 +44,8 @@ AGENT_SYSTEM            // 任务基石（Day 9/10）
 
 ### Java 的取舍：预编译工具
 
-原作的技能自带工具是 `tools.ts` 运行时动态导入；Java 没有等价的热加载
-（JS 的 `import()`），所以自带工具是**预编译的 Tool 类、按技能名注册**：
+动态语言的实现可以在运行时 `import()` 技能目录里的工具文件；Java 没有等价的
+热加载，所以自带工具是**预编译的 Tool 类、按技能名注册**：
 
 ```java
 Map.of("code-review", List.of(new GitDiffTool()))

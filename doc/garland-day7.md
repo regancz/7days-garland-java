@@ -31,7 +31,7 @@ Provider（OpenAI: stream_options.include_usage / Anthropic: message_delta.usage
 它是旁路遥测，混进任何一条主路径都是事故。面板数字的三个来源：
 
 - **本轮**：本轮所有请求 usage 的合计 + 流式期间的字符估算增量
-  （`estimateTokens`：两字符≈一 token，同原作）；
+  （`estimateTokens`：两字符≈一 token）；
 - **累计**：进程启动以来的 usage 总和；
 - **上下文占用**：`estimateTokens(JSON.stringify(history)) / 64000`，
   写死的演示窗口值，一眼看出 history 离「该压缩了」还有多远。
