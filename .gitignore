@@ -6,3 +6,5 @@ target/
 .idea/
 *.iml
 .DS_Store
+# 工作流文档（设计/计划）只留本地，不入库
+docs/
