@@ -24,8 +24,9 @@ Agent 的地基不是工具、不是规划，而是**能聊**：一行行读用�
 运行：
 
 ```bash
-cp .env.example .env   # 填 OPENAI_API_KEY
-cd day1 && mvn -q compile exec:java
+cd day1
+cp ../.env.example .env   # 填 OPENAI_API_KEY（.env 读自运行目录，放 day1/ 下）
+mvn -q compile exec:java
 ```
 
 ## 代码走读

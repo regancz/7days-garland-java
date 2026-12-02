@@ -13,6 +13,14 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
+    <developers>
+        <developer>
+            <id>regancz</id>
+            <name>regancz</name>
+            <url>https://github.com/regancz</url>
+        </developer>
+    </developers>
+
     <dependencies>
         <!-- OpenAI 兼容接口 SDK（DeepSeek / Kimi / Ollama / Grok / OpenAI 都走它） -->
         <dependency>

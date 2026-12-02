@@ -18,7 +18,9 @@ import com.openai.models.chat.completions.ChatCompletionTool;
 import com.openai.models.chat.completions.ChatCompletionToolMessageParam;
 import com.openai.models.chat.completions.ChatCompletionUserMessageParam;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -56,7 +58,7 @@ public class OpenAICompatProvider implements ChatProvider {
             builder.tools(toOpenAITools(tools));
         }
         StreamResponse<ChatCompletionChunk> response = client.chat().completions().createStreaming(builder.build());
-        return new EventIterator(response);
+        return new EventIterator(response.stream().iterator(), response::close);
     }
 
     /** 内部消息 → OpenAI 消息形态。 */
@@ -123,51 +125,39 @@ public class OpenAICompatProvider implements ChatProvider {
     }
 
     /** 把 SDK 的 chunk 流适配成 StreamEvent 迭代器：文本增量 → TextDelta，工具碎片 → ToolCallDelta，流尽 → TurnDone。 */
-    private static final class EventIterator implements Iterator<StreamEvent> {
+    static final class EventIterator implements Iterator<StreamEvent> {
 
         private final Iterator<ChatCompletionChunk> chunks;
-        private final StreamResponse<ChatCompletionChunk> response;
-        private StreamEvent pending;
+        private final Runnable onClose;
+        private final Deque<StreamEvent> pending = new ArrayDeque<>();
         private boolean finished;
 
-        EventIterator(StreamResponse<ChatCompletionChunk> response) {
-            this.response = response;
-            this.chunks = response.stream().iterator();
+        EventIterator(Iterator<ChatCompletionChunk> chunks, Runnable onClose) {
+            this.chunks = chunks;
+            this.onClose = onClose;
         }
 
         @Override
         public boolean hasNext() {
-            if (pending != null) {
+            if (!pending.isEmpty()) {
                 return true;
             }
             if (finished) {
                 return false;
             }
             try {
-                while (chunks.hasNext()) {
-                    ChatCompletionChunk chunk = chunks.next();
-                    for (ChatCompletionChunk.Choice choice : chunk.choices()) {
-                        ChatCompletionChunk.Choice.Delta delta = choice.delta();
-                        String content = delta.content().orElse("");
-                        if (!content.isEmpty()) {
-                            pending = new StreamEvent.TextDelta(content);
-                            return true;
-                        }
-                        for (ChatCompletionChunk.Choice.Delta.ToolCall call : delta.toolCalls().orElse(List.of())) {
-                            String id = call.id().orElse(null);
-                            String name = call.function().flatMap(f -> f.name()).orElse(null);
-                            String args = call.function().flatMap(f -> f.arguments()).orElse(null);
-                            pending = new StreamEvent.ToolCallDelta((int) call.index(), id, name, args);
-                            return true;
-                        }
-                    }
+                while (pending.isEmpty() && chunks.hasNext()) {
+                    pending.addAll(chunkToEvents(chunks.next()));
                 }
             } catch (RuntimeException e) {
-                response.close();
+                onClose.run();
                 throw e;
             }
+            if (!pending.isEmpty()) {
+                return true;
+            }
             finished = true;
-            pending = new StreamEvent.TurnDone();
+            pending.add(new StreamEvent.TurnDone());
             return true;
         }
 
@@ -176,12 +166,30 @@ public class OpenAICompatProvider implements ChatProvider {
             if (!hasNext()) {
                 throw new NoSuchElementException();
             }
-            StreamEvent event = pending;
-            pending = null;
+            StreamEvent event = pending.poll();
             if (event instanceof StreamEvent.TurnDone) {
-                response.close();
+                onClose.run();
             }
             return event;
         }
+    }
+
+    /**
+     * 一个 chunk 展开成事件列表：文本与全部工具调用碎片逐个透传，一个都不能丢。
+     * （一个 chunk 完全可以同时带文本和多个 tool_calls 碎片。）
+     */
+    static List<StreamEvent> chunkToEvents(ChatCompletionChunk chunk) {
+        List<StreamEvent> events = new ArrayList<>();
+        for (ChatCompletionChunk.Choice choice : chunk.choices()) {
+            ChatCompletionChunk.Choice.Delta delta = choice.delta();
+            delta.content().filter(text -> !text.isEmpty()).ifPresent(text -> events.add(new StreamEvent.TextDelta(text)));
+            for (ChatCompletionChunk.Choice.Delta.ToolCall call : delta.toolCalls().orElse(List.of())) {
+                String id = call.id().orElse(null);
+                String name = call.function().flatMap(f -> f.name()).orElse(null);
+                String args = call.function().flatMap(f -> f.arguments()).orElse(null);
+                events.add(new StreamEvent.ToolCallDelta((int) call.index(), id, name, args));
+            }
+        }
+        return events;
     }
 }

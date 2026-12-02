@@ -12,8 +12,8 @@ MCP 与插件。永远是最简单的实现，代码即教材。
 ## 运行
 
 ```bash
-cp .env.example .env   # 填入你的 API Key
 cd dayN
+cp ../.env.example .env   # 填入你的 API Key（.env 放在运行目录，勿放仓库根）
 mvn -q compile exec:java
 ```
 
