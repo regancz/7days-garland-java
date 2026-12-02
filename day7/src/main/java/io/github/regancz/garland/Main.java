@@ -77,14 +77,17 @@ public final class Main {
                 reply(line, chat, sessions, tui, config, usage);
             }
         } finally {
-            saveOnExit(chat, sessions, tui);
+            // 退出信息要在退出 alt-screen 之后的正常屏幕上打印，否则全被吞掉
+            List<String> exitMessages = saveOnExit(chat, sessions);
             tui.close(); // 无论怎么退出都恢复终端（Review Focus #5）
+            exitMessages.forEach(System.out::println);
         }
     }
 
     /** 一轮对话：流式渲染 + 用量面板实时更新。 */
     private static void reply(String line, Chat chat, Sessions sessions, Tui tui, Config config, Usage usage) {
         usage.round = 0;
+        tui.append("user", "You › " + line); // 用户输入进转录（整帧重绘会盖掉输入行的回显）
         tui.append("sys", ""); // 回复前空一行，把上一段对话隔开
         try {
             chat.streamReply(line, event -> {
@@ -104,6 +107,8 @@ public final class Main {
             });
         } catch (RuntimeException e) {
             tui.append("sys", "[出错：" + e.getMessage() + "]");
+        } finally {
+            usage.live = 0; // 后端不回 usage 时也别让估算值漏进下一轮
         }
     }
 
@@ -213,18 +218,20 @@ public final class Main {
         tui.setPanel(panel);
     }
 
-    /** 退出前保存：default 会话先取个随机名，全部落盘。 */
-    private static void saveOnExit(Chat chat, Sessions sessions, Tui tui) {
+    /** 退出前保存：default 会话先取个随机名，全部落盘；返回要在正常屏幕上打印的提示行。 */
+    private static List<String> saveOnExit(Chat chat, Sessions sessions) {
+        List<String> messages = new ArrayList<>();
         try {
             String generatedId = sessions.nameDefault(chat.exportHistory());
             Sessions.SessionData data = sessions.dump(chat.exportHistory());
             Path file = Storage.saveSessions(data);
-            tui.append("sys", "（退出前已保存 " + data.sessions().size() + " 个会话到 " + file + "）");
+            messages.add("（退出前已保存 " + data.sessions().size() + " 个会话到 " + file + "）");
             if (generatedId != null) {
-                tui.append("sys", "（会话 ID：" + generatedId + "，重启后可用 /load 再用 /open " + generatedId + " 打开）");
+                messages.add("（会话 ID：" + generatedId + "，重启后可用 /load 再用 /open " + generatedId + " 打开）");
             }
         } catch (Exception e) {
-            tui.append("sys", "退出前保存失败：" + e.getMessage());
+            messages.add("退出前保存失败：" + e.getMessage());
         }
+        return messages;
     }
 }

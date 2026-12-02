@@ -82,11 +82,16 @@ public class Sessions {
         return new SessionData(current, new LinkedHashMap<>(items));
     }
 
-    /** 从存档恢复全部会话，返回当前会话的历史。 */
+    /** 从存档恢复全部会话，返回当前会话的历史；先整体验收，不合格不动现有状态。 */
     public List<Message> restore(SessionData data) {
         if (data == null || data.current() == null || data.sessions() == null
                 || !data.sessions().containsKey(data.current())) {
             throw new IllegalArgumentException("存档不是有效的多会话数据");
+        }
+        for (Map.Entry<String, List<Message>> entry : data.sessions().entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null) {
+                throw new IllegalArgumentException("存档不是有效的多会话数据");
+            }
         }
         items.clear();
         items.putAll(data.sessions());

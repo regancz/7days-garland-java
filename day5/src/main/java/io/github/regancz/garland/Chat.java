@@ -114,20 +114,22 @@ public class Chat {
      * 出错就回滚到调用前的状态，保持 history 只有「有来有回」的对话。
      */
     public void streamReply(String userInput, Consumer<StreamEvent> out) {
-        int mark = history.size();
         history.add(new Message.UserMsg(userInput));
-        try {
-            // 历史超长时先把旧消息压成摘要，腾出上下文给本轮；压缩失败也不打断对话
-            if (historySize() > MAX_HISTORY_CHARS) {
-                try {
-                    int dropped = compactOldMessages();
-                    out.accept(new StreamEvent.TextDelta(dropped > 0
-                            ? "\n[历史压缩：" + dropped + " 条旧消息合并为 1 条摘要]\n"
-                            : "\n[历史压缩：模型未产出摘要，保留原历史]\n"));
-                } catch (Exception e) {
-                    out.accept(new StreamEvent.TextDelta("\n[历史压缩失败：保留原历史]\n"));
-                }
+        // 历史超长时先把旧消息压成摘要，腾出上下文给本轮；压缩失败也不打断对话
+        if (historySize() > MAX_HISTORY_CHARS) {
+            try {
+                int dropped = compactOldMessages();
+                out.accept(new StreamEvent.TextDelta(dropped > 0
+                        ? "\n[历史压缩：" + dropped + " 条旧消息合并为 1 条摘要]\n"
+                        : "\n[历史压缩：模型未产出摘要，保留原历史]\n"));
+            } catch (Exception e) {
+                out.accept(new StreamEvent.TextDelta("\n[历史压缩失败：保留原历史]\n"));
             }
+        }
+        // 压缩可能改写过历史：user 消息此刻必在末尾。出错就摘掉它与本轮的半截往返，
+        // 保住「history 只有有来有回」的契约（摘要保留，同原作 pop 语义）。
+        int userIndex = history.size() - 1;
+        try {
             for (int turn = 0; turn < MAX_TOOL_TURNS; turn++) {
                 StringBuilder answer = new StringBuilder();
                 // 流式边攒内容边聚拢工具调用（delta 按 index 碎片下发）
@@ -181,9 +183,7 @@ public class Chat {
             out.accept(new StreamEvent.TextDelta("\n[工具调用轮次过多，已停止]"));
             history.add(new Message.AssistantMsg("[工具调用轮次过多，已停止]", List.of()));
         } catch (RuntimeException e) {
-            while (history.size() > mark) {
-                history.remove(history.size() - 1);
-            }
+            history.subList(userIndex, history.size()).clear();
             throw e;
         }
     }

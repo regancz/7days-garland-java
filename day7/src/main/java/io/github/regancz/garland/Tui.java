@@ -24,6 +24,8 @@ public final class Tui implements AutoCloseable {
     /** 右侧固定宽度信息栏；窄终端下自动隐藏。 */
     static final int PANEL_WIDTH = 28;
     private static final int MIN_WIDTH_FOR_PANEL = 60;
+    /** 转录最多保留的行数，防长会话把内存和整帧重绘拖垮（同原作 MAX_LINES）。 */
+    private static final int MAX_LINES = 1000;
 
     /** ASCII 转义符 ESC（27）。 */
     private static final char ESC = 27;
@@ -58,7 +60,7 @@ public final class Tui implements AutoCloseable {
     public synchronized void append(String kind, String text) {
         flushPending();
         for (String part : text.split("\n", -1)) {
-            lines.addLast(new String[] {kind, part});
+            pushLine(kind, part);
         }
         draw();
     }
@@ -72,7 +74,7 @@ public final class Tui implements AutoCloseable {
         pending.append(text);
         int nl;
         while ((nl = pending.indexOf("\n")) != -1) {
-            lines.addLast(new String[] {pendingKind, pending.substring(0, nl)});
+            pushLine(pendingKind, pending.substring(0, nl));
             pending.delete(0, nl + 1);
         }
         draw();
@@ -158,8 +160,16 @@ public final class Tui implements AutoCloseable {
 
     private void flushPending() {
         if (!pending.isEmpty()) {
-            lines.addLast(new String[] {pendingKind, pending.toString()});
+            pushLine(pendingKind, pending.toString());
             pending.setLength(0);
+        }
+    }
+
+    /** 入转录并封顶（超限丢最早的行）。 */
+    private void pushLine(String kind, String text) {
+        lines.addLast(new String[] {kind, text});
+        while (lines.size() > MAX_LINES) {
+            lines.removeFirst();
         }
     }
 

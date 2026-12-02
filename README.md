@@ -29,8 +29,11 @@ mvn -q compile exec:java
 | 2 | 工具调用循环 | SPI 扩 tool_calls 映射（碎片聚合 / 容错） |
 | 3 | Shell 执行工具 | — |
 | 4 | 文件工具 + Tool 收口 | AnthropicProvider（多 Provider 兼容） |
+| 5 | 历史压缩 | 压缩问答复用 SPI（零改动） |
+| 6 | 多会话 + 会话持久化 | Message Jackson 多态标注 |
+| 7 | 轻量 TUI + 用量显示 | SPI 扩 UsageUpdate（JLine3 + 手绘双栏） |
 
-Day 5+（历史压缩、多会话、TUI、权限、记忆、技能、RAG、MCP、插件）陆续补齐。
+Day 8+（权限、TODO、记忆、技能、RAG、MCP、插件）陆续补齐。
 
 ## 教程正文
 
