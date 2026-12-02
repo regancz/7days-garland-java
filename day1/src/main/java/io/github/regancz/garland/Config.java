@@ -1,0 +1,65 @@
+package io.github.regancz.garland;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 运行配置：读 ./.env 与系统环境变量（系统环境变量优先）。
+ * 缺 API Key 时直接退出并提示。
+ */
+public record Config(String provider, String baseURL, String apiKey, String model) {
+
+    /** 加载配置；缺少 OPENAI_API_KEY 时打印提示并退出（进程码 1）。 */
+    public static Config load() {
+        Map<String, String> env = new HashMap<>(readDotEnv());
+        env.putAll(System.getenv()); // 系统环境变量优先
+
+        String provider = env.getOrDefault("PROVIDER", "openai-compat").trim();
+        String baseURL = env.getOrDefault("OPENAI_BASE_URL", "https://api.deepseek.com").trim();
+        String model = env.getOrDefault("OPENAI_MODEL", "deepseek-v4-flash").trim();
+        String apiKey = env.getOrDefault("OPENAI_API_KEY", "").trim();
+        if (apiKey.isEmpty()) {
+            System.err.println("缺少 OPENAI_API_KEY：请复制 .env.example 为 .env 并填写。");
+            System.exit(1);
+        }
+        return new Config(provider, baseURL, apiKey, model);
+    }
+
+    /** 读取 ./.env：跳过空行与 # 注释，首个 = 切分，trim、去成对引号、去 \r；后者覆盖前者。 */
+    static Map<String, String> readDotEnv() {
+        Map<String, String> values = new HashMap<>();
+        Path file = Path.of(".env");
+        if (!Files.exists(file)) {
+            return values;
+        }
+        try {
+            List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+            for (String raw : lines) {
+                String line = raw.replace("\r", "").trim();
+                if (line.isEmpty() || line.startsWith("#")) {
+                    continue;
+                }
+                int eq = line.indexOf('=');
+                if (eq <= 0) {
+                    continue;
+                }
+                String key = line.substring(0, eq).trim();
+                String value = line.substring(eq + 1).trim();
+                if (value.length() >= 2
+                        && ((value.startsWith("\"") && value.endsWith("\""))
+                            || (value.startsWith("'") && value.endsWith("'")))) {
+                    value = value.substring(1, value.length() - 1);
+                }
+                values.put(key, value);
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("读取 .env 失败：" + e.getMessage(), e);
+        }
+        return values;
+    }
+}
