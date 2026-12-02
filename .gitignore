@@ -1,6 +1,7 @@
 target/
 .env
-.garland/
+.garland/*
+!.garland/mcp.json.example
 .superpowers/
 .idea/
 *.iml

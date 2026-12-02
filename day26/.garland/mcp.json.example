@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "demo": {
+      "command": "java",
+      "args": ["-cp", "target/classes:<jackson 依赖 jar>", "io.github.regancz.garland.DemoServer"],
+      "env": {}
+    }
+  }
+}
