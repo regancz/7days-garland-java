@@ -40,7 +40,9 @@ public class Chat {
                 Iterator<StreamEvent> events = provider.stream(history, Tools.toProviderTools());
                 while (events.hasNext()) {
                     StreamEvent event = events.next();
-                    if (event instanceof StreamEvent.TextDelta text) {
+                    if (event instanceof StreamEvent.TurnDone) {
+                        out.accept(event); // 回合结束事件照常转发（Day 2 重写时曾弄丢）
+                    } else if (event instanceof StreamEvent.TextDelta text) {
                         answer.append(text.text());
                         out.accept(event);
                     } else if (event instanceof StreamEvent.ToolCallDelta delta) {
