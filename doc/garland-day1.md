@@ -75,9 +75,9 @@ history 永远只有「有来有回」的完整对话，不会留下一条没有
 
 ### SPI：为什么第一天就抽象
 
-原作 Day 1 直接把 OpenAI 的消息类型当 history 用（「零转换」），代价是
-之后想接别家协议就得动大手术。Java 版做了一处优化——**多 Provider 兼容**
-——所以第一天就立下最小 SPI：
+最省事的做法是把某一家 SDK 的消息类型直接当 history 用（「零转换」），代价是
+换一家协议就得动大手术。我们从第一天就要求**多 Provider 兼容**，
+所以立下了最小 SPI：
 
 ```java
 public interface ChatProvider {
