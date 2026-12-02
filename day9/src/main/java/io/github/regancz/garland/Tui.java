@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * 轻量 TUI：左侧消息流 + 右侧常驻用量面板 + 底部单行输入。
  * alt-screen 全屏、整帧重绘、中文按双宽对齐；窄终端（< 60 列）自动隐藏面板。
- * 输入编辑 / Ctrl-C / Ctrl-D 交给 JLine3（对位原作的 pi-tui）。
+ * 输入编辑 / Ctrl-C / Ctrl-D 交给 JLine3。
  */
 public final class Tui implements AutoCloseable {
 
@@ -50,7 +50,7 @@ public final class Tui implements AutoCloseable {
     }
 
     /**
-     * 简易 token 估算：中文 1 字约 1 token、英文约 4 字符 1 token，混合取 2 字符 1 token（同原作）。
+     * 简易 token 估算：中文 1 字约 1 token、英文约 4 字符 1 token，混合取 2 字符 1 token。
      */
     static long estimateTokens(String text) {
         return (text.codePointCount(0, text.length()) + 1) / 2;

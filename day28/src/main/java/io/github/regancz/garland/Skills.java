@@ -97,7 +97,7 @@ public final class Skills {
     }
 
 
-    /** /use 回显：技能名 + 自带工具 / 内置工具明细（同原作 describeActiveSkill）。 */
+    /** /use 回显：技能名 + 自带工具 / 内置工具明细。 */
     public static String describeActiveSkill() {
         if (active == null) {
             return "无";
