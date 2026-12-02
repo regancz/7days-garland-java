@@ -17,6 +17,8 @@ public final class Plan {
             最后输出一份可执行的计划（步骤、涉及文件、验证方式），等待用户确认后再执行。""";
 
     private static boolean active;
+    /** 进入前的可见性快照：退出恢复它，而不是一刀切恢复全集。 */
+    private static List<String> previous;
 
     private Plan() {}
 
@@ -26,6 +28,9 @@ public final class Plan {
 
     /** 进入规划模式：收敛工具 + 挂规划纪律。 */
     public static void enter(Chat chat) {
+        if (!active) {
+            previous = Tools.visible();
+        }
         active = true;
         Tools.setVisibleTools(READONLY_TOOLS);
         chat.setPlanInstructions(PLAN_PROMPT);
@@ -34,7 +39,15 @@ public final class Plan {
     /** 退出规划模式：恢复工具全集、摘掉纪律。 */
     public static void exit(Chat chat) {
         active = false;
-        Tools.setVisibleTools(null);
+        Tools.setVisibleTools(previous);
+        previous = null;
         chat.setPlanInstructions("");
+    }
+
+    /** 规划模式是外层约束：技能切换等改动后重新收敛。 */
+    public static void reassert() {
+        if (active) {
+            Tools.setVisibleTools(READONLY_TOOLS);
+        }
     }
 }

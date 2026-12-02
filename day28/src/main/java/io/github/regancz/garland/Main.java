@@ -118,9 +118,6 @@ public final class Main {
             Todos.setupPlanning(chat::delegate, () -> {});
             Memory.setupMemory(() -> {});
             Mcp.connectMcpServers();
-            String question = args.length > 1
-                    ? String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length))
-                    : readQuestionFromStdin();
             int code;
             if (mode.equals("eval")) {
                 String name = args.length > 1 ? args[1] : "default";
@@ -133,12 +130,17 @@ public final class Main {
                     System.err.println("评测失败：" + e.getMessage());
                     code = 1;
                 }
-            } else if (mode.equals("json")) {
-                Headless.UsageSink sink = u -> Headless.emit("usage",
-                        u.prompt() + "/" + u.completion() + "/" + u.total());
-                code = Headless.json(chat, question, sink);
             } else {
-                code = Headless.print(chat, question);
+                String question = args.length > 1
+                        ? String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length))
+                        : readQuestionFromStdin();
+                if (mode.equals("json")) {
+                    Headless.UsageSink sink = u -> Headless.emit("usage",
+                            u.prompt() + "/" + u.completion() + "/" + u.total());
+                    code = Headless.json(chat, question, sink);
+                } else {
+                    code = Headless.print(chat, question);
+                }
             }
             Mcp.stopMcpServers();
             System.exit(code);
@@ -172,7 +174,7 @@ public final class Main {
         };
         try {
             // Day 8：权限模型接管工具执行（ask 策略的确认走 TUI 输入行）
-            // web 模式没有交互确认通道，ask 视为放行（对齐原作 createHeadlessTui().confirm）
+            // web 模式没有交互确认通道，ask 视为放行（没有交互确认通道）
             Permissions.setup(permissionConfig, webMode ? prompt -> true : tui::confirm);
             // Day 9：TODO 规划与子任务委派（状态变化即刻刷面板）
             Todos.setupPlanning(chat::delegate, () -> updatePanel(tui, chat, sessions, config, usage));
@@ -301,7 +303,7 @@ public final class Main {
                       /plugins 查看已装载插件与插件命令
                       /reset   清空当前会话记忆
                       /exit    保存全部会话并退出（Ctrl+C / Ctrl+D 亦可）
-                    已接入工具：get_current_time、run_shell（执行前需确认）、ls / read / glob（只读免确认）、write / patch（写入前展示 diff 并确认）。模型需要时会自动调用。
+                    已接入工具：时间 / shell / 文件五件 / search / fetch / git 四件 / verify / 记忆 / TODO / 子代理 / RAG / MCP 等，全部走权限闸门与命令沙箱。模型需要时会自动调用。
                 工具权限由 .garland/Garland.json 的 allow / ask / deny 控制；文件工具只能访问 root 内的路径。
                      输入任意内容即可与模型对话。""");
             case "/compact" -> tui.append("tool", "[" + chat.compact() + "]");
@@ -314,7 +316,13 @@ public final class Main {
                 }
             }
             case "/checkpoints" -> {
-                List<Checkpoints.Checkpoint> all = Checkpoints.list();
+                List<Checkpoints.Checkpoint> all;
+                try {
+                    all = Checkpoints.list();
+                } catch (Exception e) {
+                    tui.append("sys", "快照列表读取失败：" + e.getMessage());
+                    break;
+                }
                 StringBuilder text = new StringBuilder();
                 if (all.isEmpty()) {
                     text.append("（暂无快照，/checkpoint 保存一份）");
@@ -546,7 +554,7 @@ public final class Main {
         return false;
     }
 
-    /** 右侧面板：模型、会话、上下文占用与本轮 / 累计 tokens（同原作九行结构）。 */
+    /** 右侧面板：模型、会话、上下文占用与本轮 / 累计 tokens。 */
     private static void updatePanel(Tui tui, Chat chat, Sessions sessions, Config config, Usage usage) {
         long ctx;
         try {

@@ -138,7 +138,7 @@ public final class Main {
         };
         try {
             // Day 8：权限模型接管工具执行（ask 策略的确认走 TUI 输入行）
-            // web 模式没有交互确认通道，ask 视为放行（对齐原作 createHeadlessTui().confirm）
+            // web 模式没有交互确认通道，ask 视为放行（没有交互确认通道）
             Permissions.setup(permissionConfig, webMode ? prompt -> true : tui::confirm);
             // Day 9：TODO 规划与子任务委派（状态变化即刻刷面板）
             Todos.setupPlanning(chat::delegate, () -> updatePanel(tui, chat, sessions, config, usage));
@@ -165,7 +165,7 @@ public final class Main {
                 updatePanel(tui, chat, sessions, config, usage);
             });
             updatePanel(tui, chat, sessions, config, usage);
-            tui.append("sys", "Garland Day 17 —— 多模型路由（模型：" + config.model()
+            tui.append("sys", "Garland Day 22 —— Git 工具组（模型：" + config.model()
                     + "，当前会话：" + sessions.currentId() + "）");
 
             while (true) {
@@ -432,7 +432,7 @@ public final class Main {
         return false;
     }
 
-    /** 右侧面板：模型、会话、上下文占用与本轮 / 累计 tokens（同原作九行结构）。 */
+    /** 右侧面板：模型、会话、上下文占用与本轮 / 累计 tokens。 */
     private static void updatePanel(Tui tui, Chat chat, Sessions sessions, Config config, Usage usage) {
         long ctx;
         try {

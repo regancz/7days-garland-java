@@ -29,7 +29,7 @@ public final class Main {
 
     public static void main(String[] args) throws Exception {
         if (System.console() == null) {
-            System.err.println("Day 11 的 TUI 需要真实终端（TTY）；管道 / 重定向下请运行 day6。");
+            System.err.println("TUI 需要真实终端（TTY）；管道 / 重定向下请运行早期快照（day6）观察基础行为。");
             System.exit(1);
         }
         Config config = Config.load();
@@ -313,7 +313,7 @@ public final class Main {
         return false;
     }
 
-    /** 右侧面板：模型、会话、上下文占用与本轮 / 累计 tokens（同原作九行结构）。 */
+    /** 右侧面板：模型、会话、上下文占用与本轮 / 累计 tokens。 */
     private static void updatePanel(Tui tui, Chat chat, Sessions sessions, Config config, Usage usage) {
         long ctx;
         try {

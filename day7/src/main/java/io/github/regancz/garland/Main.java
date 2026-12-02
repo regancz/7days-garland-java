@@ -197,7 +197,7 @@ public final class Main {
         return false;
     }
 
-    /** 右侧面板：模型、会话、上下文占用与本轮 / 累计 tokens（同原作九行结构）。 */
+    /** 右侧面板：模型、会话、上下文占用与本轮 / 累计 tokens。 */
     private static void updatePanel(Tui tui, Chat chat, Sessions sessions, Config config, Usage usage) {
         long ctx;
         try {

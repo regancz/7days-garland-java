@@ -55,6 +55,11 @@ public final class VerifyTools {
             if (command.isEmpty()) {
                 return "缺少参数 command";
             }
+            // 与 run_shell 同一道命令沙箱：危险前缀照样拒
+            Sandbox.Decision decision = Sandbox.check(command);
+            if (decision.verdict() == Sandbox.Verdict.DENY) {
+                return "命令被沙箱拒绝（命中规则：" + decision.rule() + "）";
+            }
             if (!Permissions.authorize("verify", "即将运行验证命令：\n" + command + "\n确认执行？")) {
                 return "已取消执行";
             }

@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.Map;
 
-/** echo 插件：回显命令 + 工具注册演示（对位原作 plugins/echo/plugin.ts）。 */
+/** echo 插件：回显命令 + 工具注册演示。 */
 public final class EchoPlugin implements Plugin {
 
     private static final ObjectMapper JSON = new ObjectMapper();

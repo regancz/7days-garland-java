@@ -24,7 +24,7 @@ public final class Tui implements AutoCloseable {
     /** 右侧固定宽度信息栏；窄终端下自动隐藏。 */
     static final int PANEL_WIDTH = 28;
     private static final int MIN_WIDTH_FOR_PANEL = 60;
-    /** 转录最多保留的行数，防长会话把内存和整帧重绘拖垮（同原作 MAX_LINES）。 */
+    /** 转录最多保留的行数，防长会话把内存和整帧重绘拖垮。 */
     private static final int MAX_LINES = 1000;
 
     /** ASCII 转义符 ESC（27）。 */

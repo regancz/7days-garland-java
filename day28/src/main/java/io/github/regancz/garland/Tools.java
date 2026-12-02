@@ -63,6 +63,11 @@ public final class Tools {
         return names;
     }
 
+    /** 当前可见性过滤（null = 全部可见）；规划/技能收敛与执行强制共用。 */
+    public static List<String> visible() {
+        return visibleTools;
+    }
+
     /** 注销工具（技能卸载时用）。 */
     public static void unregisterTool(String name) {
         REGISTRY.removeIf(t -> t.name().equals(name));
@@ -110,6 +115,10 @@ public final class Tools {
         // 中央闸门：deny 一律拒绝（ask/allow 由工具自身的授权环节处理）
         if (Permissions.policyFor(name) == Permissions.Policy.deny) {
             return "权限拒绝：工具 " + name + " 不允许执行";
+        }
+        // 可见性也要在执行层强制：收敛不只是「看不见」，是真的调不动
+        if (visibleTools != null && !visibleTools.contains(name)) {
+            return "工具不可见：" + name;
         }
         try {
             Map<String, Object> args = JSON.readValue(

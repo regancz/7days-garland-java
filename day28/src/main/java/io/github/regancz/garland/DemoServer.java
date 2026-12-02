@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * 最简 MCP server（demo）：stdin/stdout 上讲 JSON-RPC，一行一个消息，
- * 对外提供两个演示工具。对位原作 demo-server.mjs。
+ * 对外提供两个演示工具。
  * 启动：java -cp <classpath> io.github.regancz.garland.DemoServer
  */
 public final class DemoServer {

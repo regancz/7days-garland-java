@@ -26,7 +26,7 @@ public final class Skills {
     /** 技能目录（运行目录下）。 */
     static final Path SKILLS_DIR = Path.of("skills");
 
-    /** 预编译的技能自带工具，按技能名挂载（Java 版对位原作 tools.ts 动态导入）。 */
+    /** 预编译的技能自带工具，按技能名挂载（动态语言可热加载工具文件）。 */
     private static final Map<String, List<Tool>> SKILL_TOOLS = Map.of(
             "code-review", List.of(new GitDiffTool()));
 

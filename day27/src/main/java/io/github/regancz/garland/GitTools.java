@@ -30,13 +30,20 @@ public final class GitTools {
         command.add("-C");
         command.add(Permissions.permissionRoot().toString());
         command.addAll(List.of(args));
-        Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
-            process.destroyForcibly();
-            return "git 执行超时";
+        java.nio.file.Path out = java.nio.file.Files.createTempFile("garland-git", ".out");
+        try {
+            Process process = new ProcessBuilder(command)
+                    .redirectErrorStream(true)
+                    .redirectOutput(out.toFile())
+                    .start();
+            if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                return "git 执行超时（10s）";
+            }
+            return java.nio.file.Files.readString(out, StandardCharsets.UTF_8);
+        } finally {
+            java.nio.file.Files.deleteIfExists(out);
         }
-        return output;
     }
 
     private static final class GitStatusTool implements Tool {

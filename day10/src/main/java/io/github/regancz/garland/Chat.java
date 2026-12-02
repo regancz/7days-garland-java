@@ -153,7 +153,7 @@ public class Chat {
             }
         }
         // 压缩可能改写过历史：user 消息此刻必在末尾。出错就摘掉它与本轮的半截往返，
-        // 保住「history 只有有来有回」的契约（摘要保留，同原作 pop 语义）。
+        // 保住「history 只有有来有回」的契约（摘要保留）。
         int userIndex = history.size() - 1;
         try {
             for (int turn = 0; turn < MAX_TOOL_TURNS; turn++) {

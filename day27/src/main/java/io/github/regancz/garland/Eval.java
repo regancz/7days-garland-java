@@ -37,7 +37,7 @@ public final class Eval {
         }
         try {
             List<Case> cases = JSON.readValue(path.toFile(), new TypeReference<List<Case>>() {});
-            if (cases == null || cases.stream().anyMatch(c -> c == null || c.prompt() == null)) {
+            if (cases == null || cases.stream().anyMatch(c -> c == null || c.prompt() == null || c.expect() == null)) {
                 throw new IllegalArgumentException("用例格式无效：" + path);
             }
             return cases;
