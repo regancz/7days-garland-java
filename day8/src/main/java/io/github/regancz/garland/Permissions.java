@@ -115,7 +115,8 @@ public final class Permissions {
 
     /** glob 模式只允许根目录内的相对写法。 */
     public static String safeGlob(String pattern) {
-        if (pattern == null || pattern.isBlank() || pattern.startsWith("/") || pattern.contains("..") || pattern.contains("\\")) {
+        if (pattern == null || pattern.isBlank() || pattern.startsWith("/") || pattern.contains("\\")
+                || java.util.Arrays.stream(pattern.split("[/\\\\]+")).anyMatch(seg -> seg.equals(".."))) {
             throw new IllegalArgumentException("路径越界：" + pattern);
         }
         return pattern;

@@ -140,8 +140,7 @@ public final class Tools {
     private static final class ShellTool implements Tool {
         public String name() { return "run_shell"; }
         public String description() {
-            return "在本地执行一条 shell 命令（bash -c），返回合并后的标准输出/错误。"
-                    + "执行前会向用户确认。纯查看文件请优先用 ls / read / glob（只读、免确认）。";
+            return "在本地执行一条 shell 命令（bash -c），返回合并后的标准输出/错误。是否确认由权限配置决定。纯查看文件请优先用 ls / read / glob。";
         }
         public JsonNode parametersSchema() {
             ObjectNode command = JSON.createObjectNode();

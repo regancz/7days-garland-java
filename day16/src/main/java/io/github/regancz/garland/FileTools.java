@@ -46,7 +46,7 @@ public final class FileTools {
     /** 列目录条目，目录名带 / 后缀。 */
     private static final class LsTool implements Tool {
         public String name() { return "ls"; }
-        public String description() { return "列出目录下的文件与子目录（目录带 / 后缀），path 缺省为根目录。"; }
+        public String description() { return "列出目录下的条目（只读）。默认当前目录，目录元素带 / 后缀，目录在前。"; }
         public JsonNode parametersSchema() { return schema("path", false); }
         public String run(Map<String, Object> args) throws Exception {
             if (!Permissions.authorize("ls")) {
@@ -70,13 +70,13 @@ public final class FileTools {
     /** 读文件内容：超过 2000 字符截断并给出续读 offset，防大文件灌爆上下文。 */
     private static final class ReadTool implements Tool {
         public String name() { return "read"; }
-        public String description() { return "读取文件内容（UTF-8）。超过 2000 字符自动截断并给出续读 offset，大文件分段读，避免撑爆上下文。"; }
+        public String description() { return "读取文本文件内容（只读）。文件过大时自动截断，可用 offset 从指定字符偏移处分段续读。"; }
         public JsonNode parametersSchema() {
             ObjectNode props = JSON.createObjectNode();
-            props.set("path", stringProp("目标文件路径"));
+            props.set("path", stringProp("要读取的文件路径。"));
             ObjectNode offset = JSON.createObjectNode();
             offset.put("type", "integer");
-            offset.put("description", "从第几个字符开始读（续读用），默认 0");
+            offset.put("description", "从第 offset 个字符开始读，默认 0；用于分段读大文件。");
             props.set("offset", offset);
             return objectSchema(props, "path");
         }
@@ -111,7 +111,7 @@ public final class FileTools {
     /** 按 glob 模式找文件（固定以根目录为起点）。 */
     private static final class GlobTool implements Tool {
         public String name() { return "glob"; }
-        public String description() { return "按 glob 模式（如 **/*.java）在根目录树下查找文件，最多返回 " + MAX_GLOB_RESULTS + " 条。"; }
+        public String description() { return "按通配符查找文件路径（只读，不含内容）。* 匹配单层内任意串、? 匹配单个字符、** 匹配任意多层目录；默认从当前目录查找，跳过 node_modules 与隐藏路径。"; }
         public JsonNode parametersSchema() { return schema("pattern", true); }
         public String run(Map<String, Object> args) throws Exception {
             if (!Permissions.authorize("glob")) {
@@ -159,7 +159,7 @@ public final class FileTools {
     /** 整文件写入：先展示 diff 预览，授权后备份、落盘。 */
     private static final class WriteTool implements Tool {
         public String name() { return "write"; }
-        public String description() { return "把 content 整体写入文件（覆盖），写入前展示 diff 并请求授权。"; }
+        public String description() { return "写入或整体覆盖一个文本文件。ask 策略下展示新旧内容的 diff 并请求确认；自动创建缺失的父目录；适合新建文件或整体重写，小幅修改请优先用 patch。"; }
         public JsonNode parametersSchema() {
             ObjectNode props = JSON.createObjectNode();
             props.set("path", stringProp("目标文件路径"));
@@ -192,7 +192,7 @@ public final class FileTools {
     /** 局部补丁：unique old → new，授权后备份、落盘。 */
     private static final class PatchTool implements Tool {
         public String name() { return "patch"; }
-        public String description() { return "局部修改文件：把每个修改片段中唯一出现的 old 替换为 new，应用前展示 diff 并请求授权。"; }
+        public String description() { return "对已有文本文件做局部修改：hunks 里每个 { old, new } 把文件中唯一出现的 old 片段替换为 new。应用前展示 diff 并请求确认；old 须在文件中唯一匹配，否则该片段失败。"; }
         public JsonNode parametersSchema() {
             ObjectNode hunk = JSON.createObjectNode();
             hunk.put("type", "object");
@@ -260,7 +260,7 @@ public final class FileTools {
     /** 单个字符串参数的 Schema：{name: string}，required 控制是否必填。 */
     private static JsonNode schema(String name, boolean required) {
         ObjectNode props = JSON.createObjectNode();
-        props.set(name, stringProp("参数 " + name));
+        props.set(name, stringProp(name.equals("path") ? "要列出的目录路径，默认当前目录。" : "glob 模式，如 \"day4/*.ts\" 或 \"**/tools.ts\"。"));
         return required ? objectSchema(props, name) : objectSchema(props);
     }
 

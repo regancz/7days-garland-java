@@ -87,6 +87,26 @@ public final class Skills {
         return skills;
     }
 
+
+    /** /use 回显：技能名 + 自带工具 / 内置工具明细（同原作 describeActiveSkill）。 */
+    public static String describeActiveSkill() {
+        if (active == null) {
+            return "无";
+        }
+        List<String> parts = new ArrayList<>();
+        if (!active.tools().isEmpty()) {
+            List<String> names = new ArrayList<>();
+            for (Tool t : active.tools()) {
+                names.add(t.name());
+            }
+            parts.add("自带工具：" + String.join("、", names));
+        }
+        if (!active.builtinTools().isEmpty()) {
+            parts.add("内置工具：" + String.join("、", active.builtinTools()));
+        }
+        return parts.isEmpty() ? active.name() : active.name() + "（" + String.join("；", parts) + "）";
+    }
+
     public static Skill activeSkill() {
         return active;
     }

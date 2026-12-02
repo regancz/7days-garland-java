@@ -44,6 +44,12 @@ mvn -q compile exec:java
 
 Day 1–16 全部完成（对齐原作已发布的全部日更）。
 
+## MCP 快速上手（Day 15/16）
+
+把 `dayN/.garland/mcp.json.example` 复制为 `dayN/.garland/mcp.json`，
+按本机 classpath 填好 `args`（`mvn dependency:build-classpath` 可生成），
+启动即自动接入 server 的工具（默认 ask 确认，`/mcp` 查看状态）。
+
 ## 教程正文
 
 每天一篇，见 [`doc/`](doc/)：`garland-dayN.md`（当日动机 → 最简实现 →

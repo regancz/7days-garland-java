@@ -254,9 +254,9 @@ public final class Main {
                 try {
                     Skills.useSkill(id);
                     chat.setSkillInstructions(Skills.activeSkill().instructions());
-                    tui.append("sys", "（已加载技能 " + id + "）");
+                    tui.append("tool", "已加载技能 " + Skills.describeActiveSkill());
                 } catch (Exception e) {
-                    tui.append("sys", e.getMessage());
+                    tui.append("sys", "加载失败：" + e.getMessage());
                 }
             }
             case "/unuse" -> {

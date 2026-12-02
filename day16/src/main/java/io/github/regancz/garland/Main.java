@@ -308,9 +308,9 @@ public final class Main {
                 try {
                     Skills.useSkill(id);
                     chat.setSkillInstructions(Skills.activeSkill().instructions());
-                    tui.append("sys", "（已加载技能 " + id + "）");
+                    tui.append("tool", "已加载技能 " + Skills.describeActiveSkill());
                 } catch (Exception e) {
-                    tui.append("sys", e.getMessage());
+                    tui.append("sys", "加载失败：" + e.getMessage());
                 }
             }
             case "/unuse" -> {
@@ -403,6 +403,8 @@ public final class Main {
         panel.add((usage.round + usage.live) + " tokens");
         panel.add("──── 累计 ────");
         panel.add(usage.cum + " tokens");
+        panel.add("插件  " + (Plugins.listPlugins().isEmpty() ? "无" : Plugins.listPlugins().stream()
+                .map(Plugin::name).reduce((a, b) -> a + "、" + b).orElse("无")));
         List<String> todos = Todos.formatTodos();
         panel.add("──── TODO ────");
         if (todos.isEmpty()) {
