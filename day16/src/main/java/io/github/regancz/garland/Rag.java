@@ -200,8 +200,8 @@ public final class Rag {
 
     /** 注册 rag 工具：采集（ask）与检索（allow）。 */
     public static void setupRag(Runnable changed) {
-        Tools.registerTool(new RagAddTool());
-        Tools.registerTool(new RagSearchTool());
+        Tools.registerTool(Tools.gated(new RagAddTool()));
+        Tools.registerTool(Tools.gated(new RagSearchTool()));
     }
 
     private static final class RagAddTool implements Tool {

@@ -54,8 +54,8 @@ public final class Memory {
 
     /** 注册记忆工具；模型判断某条信息值得跨会话保留时主动调用。 */
     public static void setupMemory(Runnable changed) {
-        Tools.registerTool(new MemoryWriteTool(changed));
-        Tools.registerTool(new MemorySearchTool());
+        Tools.registerTool(Tools.gated(new MemoryWriteTool(changed)));
+        Tools.registerTool(Tools.gated(new MemorySearchTool()));
     }
 
     public static List<String> listMemories() {

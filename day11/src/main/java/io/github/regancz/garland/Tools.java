@@ -93,7 +93,11 @@ public final class Tools {
     public static String execTool(String name, String argsJson) {
         Tool tool = REGISTRY.stream().filter(t -> t.name().equals(name)).findFirst().orElse(null);
         if (tool == null) {
-            return "不认识的工具：" + name;
+            return "未知工具：" + name;
+        }
+        // 中央闸门：deny 一律拒绝（ask/allow 由工具自身的授权环节处理）
+        if (Permissions.policyFor(name) == Permissions.Policy.deny) {
+            return "权限拒绝：工具 " + name + " 不允许执行";
         }
         try {
             Map<String, Object> args = JSON.readValue(
@@ -102,7 +106,7 @@ public final class Tools {
             // 工具结果统一脱敏：敏感环境变量的真实值不得进上下文
             return Permissions.redact(tool.run(args));
         } catch (Exception e) {
-            return "工具执行出错：" + e.getMessage();
+            return "工具执行失败：" + e.getMessage();
         }
     }
 

@@ -104,7 +104,7 @@ public final class Permissions {
         }
         // 符号链接防护：从目标向上找到第一个真实存在的祖先，realpath 后再验一次
         Path existing = target;
-        while (!Files.exists(existing)) {
+        while (!Files.exists(existing, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
             Path parent = existing.getParent();
             if (parent == null) {
                 throw new IllegalArgumentException("路径越界：" + input);

@@ -63,15 +63,23 @@ public final class FileTools {
                 }
             }
             Collections.sort(names);
-            return String.join("\n", names);
+            return names.isEmpty() ? "(空目录)" : String.join("\n", names);
         }
     }
 
-    /** 读文件全文。 */
+    /** 读文件内容：超过 2000 字符截断并给出续读 offset，防大文件灌爆上下文。 */
     private static final class ReadTool implements Tool {
         public String name() { return "read"; }
-        public String description() { return "读取文件的全部内容（UTF-8）。"; }
-        public JsonNode parametersSchema() { return schema("path", true); }
+        public String description() { return "读取文件内容（UTF-8）。超过 2000 字符自动截断并给出续读 offset，大文件分段读，避免撑爆上下文。"; }
+        public JsonNode parametersSchema() {
+            ObjectNode props = JSON.createObjectNode();
+            props.set("path", stringProp("目标文件路径"));
+            ObjectNode offset = JSON.createObjectNode();
+            offset.put("type", "integer");
+            offset.put("description", "从第几个字符开始读（续读用），默认 0");
+            props.set("offset", offset);
+            return objectSchema(props, "path");
+        }
         public String run(Map<String, Object> args) throws Exception {
             if (!Permissions.authorize("read")) {
                 return "已取消执行";
@@ -84,7 +92,19 @@ public final class FileTools {
             if (!Files.isRegularFile(file)) {
                 return "文件不存在：" + path;
             }
-            return Files.readString(file, UTF8);
+            String content = Files.readString(file, UTF8);
+            Object offsetRaw = args.get("offset");
+            long offset = offsetRaw == null ? 0 : Long.parseLong(String.valueOf(offsetRaw));
+            if (offset < 0 || offset >= content.length()) {
+                return "（文件共 " + content.length() + " 字符，offset " + offset + " 已到末尾）";
+            }
+            String slice = content.substring((int) offset);
+            boolean truncated = slice.length() > Tools.MAX_OUTPUT_CHARS;
+            if (truncated) {
+                slice = slice.substring(0, Tools.MAX_OUTPUT_CHARS);
+            }
+            return "（文件共 " + content.length() + " 字符，已读第 " + offset + "-" + (offset + slice.length()) + " 段"
+                    + (truncated ? "，续读传 offset=" + (offset + slice.length()) : "") + "）\n" + slice;
         }
     }
 
@@ -106,6 +126,15 @@ public final class FileTools {
             List<String> hits = new ArrayList<>();
             Files.walkFileTree(root, new SimpleFileVisitor<>() {
                 @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                    String name = dir.getFileName() == null ? "" : dir.getFileName().toString();
+                    if (!dir.equals(root) && (name.equals("node_modules") || name.equals("target") || name.startsWith("."))) {
+                        return FileVisitResult.SKIP_SUBTREE;
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
                     if (matcher.matches(root.relativize(file)) && hits.size() < MAX_GLOB_RESULTS) {
                         hits.add(root.relativize(file).toString());
@@ -117,7 +146,7 @@ public final class FileTools {
                 return "(无匹配)";
             }
             Collections.sort(hits);
-            String result = String.join("\n", hits);
+            String result = "匹配到 " + hits.size() + " 个：\n" + String.join("\n", hits);
             if (hits.size() >= MAX_GLOB_RESULTS) {
                 result += "\n…(已达 " + MAX_GLOB_RESULTS + " 条上限)";
             }

@@ -29,13 +29,18 @@ public final class Main {
 
     public static void main(String[] args) throws Exception {
         if (System.console() == null) {
-            System.err.println("Day 7 的 TUI 需要真实终端（TTY）；管道 / 重定向下请运行 day6。");
+            System.err.println("Day 11 的 TUI 需要真实终端（TTY）；管道 / 重定向下请运行 day6。");
             System.exit(1);
         }
         Config config = Config.load();
         ChatProvider provider = Providers.from(config);
         Permissions.PermissionConfig permissionConfig = Permissions.loadPermissions();
-        Memory.loadMemory();
+        try {
+            Memory.loadMemory();
+        } catch (Exception e) {
+            System.err.println("长期记忆（memory.json）读取失败：" + e.getMessage());
+            System.exit(1);
+        }
         Skills.loadSkills();
         String instructions = Instructions.loadInstructions(permissionConfig.root());
         Chat chat = new Chat(provider, instructions);
@@ -57,7 +62,7 @@ public final class Main {
                 updatePanel(tui, chat, sessions, config, usage);
             });
             updatePanel(tui, chat, sessions, config, usage);
-            tui.append("sys", "Garland Day 7 —— 轻量 TUI + 用量显示（模型：" + config.model()
+            tui.append("sys", "Garland Day 11 —— 技能系统（模型：" + config.model()
                     + "，当前会话：" + sessions.currentId() + "）");
 
             while (true) {
@@ -142,6 +147,7 @@ public final class Main {
                       /reset   清空当前会话记忆
                       /exit    保存全部会话并退出（Ctrl+C / Ctrl+D 亦可）
                     已接入工具：get_current_time、run_shell（执行前需确认）、ls / read / glob（只读免确认）、write / patch（写入前展示 diff 并确认）。模型需要时会自动调用。
+                工具权限由 .garland/Garland.json 的 allow / ask / deny 控制；文件工具只能访问 root 内的路径。
                      输入任意内容即可与模型对话。""");
             case "/compact" -> tui.append("tool", "[" + chat.compact() + "]");
             case "/undo" -> {

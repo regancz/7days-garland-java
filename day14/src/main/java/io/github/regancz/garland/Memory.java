@@ -55,8 +55,8 @@ public final class Memory {
 
     /** 注册记忆工具；模型判断某条信息值得跨会话保留时主动调用。 */
     public static void setupMemory(Runnable changed) {
-        Tools.registerTool(new MemoryWriteTool(changed));
-        Tools.registerTool(new MemorySearchTool());
+        Tools.registerTool(Tools.gated(new MemoryWriteTool(changed)));
+        Tools.registerTool(Tools.gated(new MemorySearchTool()));
     }
 
     public static List<String> listMemories() {
@@ -160,7 +160,7 @@ public final class Memory {
     private static final class MemorySearchTool implements Tool {
         public String name() { return "memory_search"; }
         public String description() {
-            return "按关键词搜索长期记忆。需要回忆用户偏好、项目事实或以前的决定时调用；query 使用一个或多个空格分隔的关键词。";
+            return "按 BM25 打分检索记忆块，返回命中的记忆块（精确到段）。需要回忆用户偏好、项目事实或以前的决定时调用；关键词越聚焦命中越准。";
         }
         public JsonNode parametersSchema() {
             ObjectNode query = JSON.createObjectNode();

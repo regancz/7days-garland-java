@@ -30,6 +30,9 @@ public final class WebPlugin implements Plugin {
 
     @Override
     public void onStart(PluginContext ctx) throws Exception {
+        if (!"web".equals(ctx.mode())) {
+            return; // 只在 web 启动模式下起服务
+        }
         int port = Integer.parseInt(System.getProperty("garland.web.port",
                 System.getenv().getOrDefault("GARLAND_WEB_PORT", "8787")));
         AtomicBoolean chatting = new AtomicBoolean(false);
@@ -64,6 +67,18 @@ public final class WebPlugin implements Plugin {
             ex.sendResponseHeaders(200, 0);
             try (OutputStream out = ex.getResponseBody()) {
                 String finalMessage = message;
+                if (finalMessage.startsWith("/")) {
+                    // /命令走命令分发（输出见服务端控制台），不当对话发给模型
+                    ctx.handleCommand(finalMessage);
+                    try {
+                        out.write(("data: （命令 " + finalMessage + " 已执行，输出见服务端控制台）\n\n").getBytes(StandardCharsets.UTF_8));
+                        out.write("data: [DONE]\n\n".getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                    } catch (IOException ignore) {
+                        // 浏览器断开
+                    }
+                    return;
+                }
                 ctx.reply(finalMessage, line -> {
                     try {
                         out.write(("data: " + line.replace("\n", " ") + "\n\n").getBytes(StandardCharsets.UTF_8));

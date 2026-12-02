@@ -29,16 +29,31 @@ public final class Main {
 
     public static void main(String[] args) throws Exception {
         if (System.console() == null) {
-            System.err.println("Day 7 的 TUI 需要真实终端（TTY）；管道 / 重定向下请运行 day6。");
+            System.err.println("Day 11 的 TUI 需要真实终端（TTY）；管道 / 重定向下请运行 day6。");
             System.exit(1);
         }
         Config config = Config.load();
         ChatProvider provider = Providers.from(config);
         Permissions.PermissionConfig permissionConfig = Permissions.loadPermissions();
-        Memory.loadMemory();
+        try {
+            Memory.loadMemory();
+        } catch (Exception e) {
+            System.err.println("长期记忆（memory.json）读取失败：" + e.getMessage());
+            System.exit(1);
+        }
         Skills.loadSkills();
-        Rag.loadRag();
-        Rag.setupRag(() -> {});
+        try {
+            Rag.loadRag();
+        } catch (Exception e) {
+            System.err.println("知识库（rag/index.json）读取失败：" + e.getMessage());
+            System.exit(1);
+        }
+        try {
+            Rag.setupRag(() -> {});
+        } catch (Exception e) {
+            System.err.println("知识库读取失败：" + e.getMessage());
+            System.exit(1);
+        }
         String instructions = Instructions.loadInstructions(permissionConfig.root());
         Chat chat = new Chat(provider, instructions);
         Sessions sessions = new Sessions();
@@ -53,7 +68,12 @@ public final class Main {
             // Day 10：长期记忆工具
             Memory.setupMemory(() -> updatePanel(tui, chat, sessions, config, usage));
             // Day 15：MCP server 接入（外部工具默认 ask）
+            try {
             Mcp.connectMcpServers();
+        } catch (Exception e) {
+            System.err.println("MCP 配置（mcp.json）读取失败：" + e.getMessage());
+            System.exit(1);
+        }
             chat.setUsageListener(u -> {
                 usage.live = 0; // 真实用量到了，清掉流式估算，避免短暂重复计数
                 usage.cum += u.total();
@@ -61,7 +81,7 @@ public final class Main {
                 updatePanel(tui, chat, sessions, config, usage);
             });
             updatePanel(tui, chat, sessions, config, usage);
-            tui.append("sys", "Garland Day 7 —— 轻量 TUI + 用量显示（模型：" + config.model()
+            tui.append("sys", "Garland Day 15 —— MCP 工具接入（模型：" + config.model()
                     + "，当前会话：" + sessions.currentId() + "）");
 
             while (true) {
@@ -150,6 +170,7 @@ public final class Main {
                       /reset   清空当前会话记忆
                       /exit    保存全部会话并退出（Ctrl+C / Ctrl+D 亦可）
                     已接入工具：get_current_time、run_shell（执行前需确认）、ls / read / glob（只读免确认）、write / patch（写入前展示 diff 并确认）。模型需要时会自动调用。
+                工具权限由 .garland/Garland.json 的 allow / ask / deny 控制；文件工具只能访问 root 内的路径。
                      输入任意内容即可与模型对话。""");
             case "/compact" -> tui.append("tool", "[" + chat.compact() + "]");
             case "/undo" -> {
@@ -302,10 +323,15 @@ public final class Main {
         }
         List<String> panel = new ArrayList<>();
         panel.add("模型  " + config.model());
+        panel.add("MCP  " + (Mcp.mcpStatuses().isEmpty() ? "无" : Mcp.mcpStatuses().stream()
+                .map(st -> st.error() != null ? st.server() + "(启动失败)" : st.server() + "(" + st.tools().size() + ")")
+                .reduce((a, b) -> a + "、" + b).orElse("无")));
         panel.add("会话  " + sessions.currentId());
         String root = Permissions.permissionRoot().toString();
         panel.add("根目录  " + (Tui.displayWidth(root) <= 18 ? root : "…/" + Permissions.permissionRoot().getFileName()));
-        panel.add("记忆  " + Memory.listMemories().size() + " 条");
+        int memoryBlocks = Memory.listMemories().stream().mapToInt(m -> Bm25.chunkEntry(m, 0).size()).sum();
+        panel.add("记忆  " + Memory.listMemories().size() + " 条 / " + memoryBlocks + " 块");
+        panel.add("指令  " + (Instructions.loadInstructions(Permissions.permissionRoot()).isEmpty() ? "无" : "已加载"));
         panel.add("──── 上下文 ────");
         panel.add(ctx + " / " + CONTEXT_WINDOW + " tokens");
         panel.add((long) Math.ceil((double) ctx / CONTEXT_WINDOW * 100) + "% used");

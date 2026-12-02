@@ -31,8 +31,8 @@ public final class Todos {
     public static void setupPlanning(Function<String, String> delegateFn, Runnable changed) {
         delegate = delegateFn;
         onChange = changed;
-        Tools.registerTool(new TodoWriteTool());
-        Tools.registerTool(new DelegateTaskTool());
+        Tools.registerTool(Tools.gated(new TodoWriteTool()));
+        Tools.registerTool(Tools.gated(new DelegateTaskTool()));
     }
 
     public static List<TodoItem> listTodos() {
