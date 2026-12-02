@@ -1,0 +1,230 @@
+package io.github.regancz.garland;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import org.jline.reader.EndOfFileException;
+import org.jline.reader.UserInterruptException;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 入口：TUI 双栏界面 + 命令分发 + 用量面板。
+ * Day 7 起需要真实终端（TTY）；管道 / 重定向下请运行 day6。
+ */
+public final class Main {
+
+    /** 模型上下文窗口（tokens）：demo 直接写死，用于计算「上下文占用比例」。 */
+    static final long CONTEXT_WINDOW = 64000;
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    /** 用量状态：live 是流式进行中按字符估算的增量；正式总数以接口 usage 为准。 */
+    static final class Usage {
+        long cum;
+        long round;
+        long live;
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (System.console() == null) {
+            System.err.println("Day 7 的 TUI 需要真实终端（TTY）；管道 / 重定向下请运行 day6。");
+            System.exit(1);
+        }
+        Config config = Config.load();
+        ChatProvider provider = Providers.from(config);
+        Chat chat = new Chat(provider);
+        Sessions sessions = new Sessions();
+        Usage usage = new Usage();
+
+        Tui tui = new Tui();
+        try {
+            // 工具执行确认接到 TUI 输入行（Day 8 权限模型接棒这个替换点）
+            Confirm.setConfirmFn(tui::confirm);
+            chat.setUsageListener(u -> {
+                usage.live = 0; // 真实用量到了，清掉流式估算，避免短暂重复计数
+                usage.cum += u.total();
+                usage.round += u.total();
+                updatePanel(tui, chat, sessions, config, usage);
+            });
+            updatePanel(tui, chat, sessions, config, usage);
+            tui.append("sys", "Garland Day 7 —— 轻量 TUI + 用量显示（模型：" + config.model()
+                    + "，当前会话：" + sessions.currentId() + "）");
+
+            while (true) {
+                String line;
+                try {
+                    line = tui.readLine("You › ");
+                } catch (UserInterruptException | EndOfFileException e) {
+                    break; // Ctrl-C / Ctrl-D：走退出保存
+                }
+                line = line == null ? "" : line.trim();
+                if (line.isEmpty()) {
+                    continue;
+                }
+                if (line.startsWith("/")) {
+                    String[] parts = line.split("\\s+", 2);
+                    if (handleCommand(parts[0], parts.length > 1 ? parts[1].trim() : null,
+                            chat, sessions, tui, config, usage)) {
+                        break;
+                    }
+                    continue;
+                }
+                if (line.equals("exit") || line.equals("quit")) {
+                    break;
+                }
+                reply(line, chat, sessions, tui, config, usage);
+            }
+        } finally {
+            saveOnExit(chat, sessions, tui);
+            tui.close(); // 无论怎么退出都恢复终端（Review Focus #5）
+        }
+    }
+
+    /** 一轮对话：流式渲染 + 用量面板实时更新。 */
+    private static void reply(String line, Chat chat, Sessions sessions, Tui tui, Config config, Usage usage) {
+        usage.round = 0;
+        tui.append("sys", ""); // 回复前空一行，把上一段对话隔开
+        try {
+            chat.streamReply(line, event -> {
+                if (event instanceof StreamEvent.TextDelta text) {
+                    // 进度行（工具调用 / 历史压缩）用 tool 色；流式期间按字符估算本轮增量
+                    if (text.text().startsWith("\n[调用工具") || text.text().startsWith("\n[历史压缩")) {
+                        usage.live = 0;
+                        tui.append("tool", text.text());
+                    } else {
+                        tui.appendInline("model", text.text());
+                        usage.live += Tui.estimateTokens(text.text());
+                    }
+                    updatePanel(tui, chat, sessions, config, usage);
+                } else if (event instanceof StreamEvent.TurnDone) {
+                    tui.finishLine();
+                }
+            });
+        } catch (RuntimeException e) {
+            tui.append("sys", "[出错：" + e.getMessage() + "]");
+        }
+    }
+
+    /** 命令分发；返回 true 表示退出。 */
+    private static boolean handleCommand(String command, String id, Chat chat, Sessions sessions,
+                                         Tui tui, Config config, Usage usage) {
+        switch (command) {
+            case "/help" -> tui.append("sys", """
+                    可用命令：
+                      /help    显示帮助
+                      /compact 立即压缩旧对话摘要（不等自动触发）
+                      /save    保存全部会话到 .garland/sessions.json
+                      /load    从 .garland/sessions.json 恢复全部会话
+                      /new <id> 新建并切换到会话
+                      /open <id> 切换会话
+                      /sessions 列出会话
+                      /reset   清空当前会话记忆
+                      /exit    保存全部会话并退出（Ctrl+C / Ctrl+D 亦可）
+                    已接入工具：get_current_time、run_shell（执行前需确认）、ls / read / glob（只读免确认）、write / patch（写入前展示 diff 并确认）。模型需要时会自动调用。
+                     输入任意内容即可与模型对话。""");
+            case "/compact" -> tui.append("tool", "[" + chat.compact() + "]");
+            case "/reset" -> {
+                chat.reset();
+                tui.append("sys", "（已清空对话记忆）");
+            }
+            case "/save" -> {
+                try {
+                    Sessions.SessionData data = sessions.dump(chat.exportHistory());
+                    Path file = Storage.saveSessions(data);
+                    tui.append("sys", "（已保存 " + data.sessions().size() + " 个会话到 " + file + "）");
+                } catch (Exception e) {
+                    tui.append("sys", "保存失败：" + e.getMessage());
+                }
+            }
+            case "/load" -> {
+                try {
+                    Sessions.SessionData data = Storage.loadSessions();
+                    List<Message> messages = sessions.restore(data);
+                    chat.importHistory(messages);
+                    tui.append("sys", "（已从 " + Storage.SESSION_FILE + " 恢复 " + sessions.list(messages).size()
+                            + " 个会话，当前：" + sessions.currentId() + "）");
+                } catch (Exception e) {
+                    tui.append("sys", "读取失败：" + e.getMessage());
+                }
+            }
+            case "/new" -> {
+                if (id == null || id.isEmpty()) {
+                    tui.append("sys", "用法：/new <id>");
+                    break;
+                }
+                try {
+                    chat.importHistory(sessions.create(id, chat.exportHistory()));
+                    tui.append("sys", "（已新建并切换到会话 " + id + "）");
+                } catch (Exception e) {
+                    tui.append("sys", "新建失败：" + e.getMessage());
+                }
+            }
+            case "/open" -> {
+                if (id == null || id.isEmpty()) {
+                    tui.append("sys", "用法：/open <id>");
+                    break;
+                }
+                try {
+                    List<Message> messages = sessions.open(id, chat.exportHistory());
+                    chat.importHistory(messages);
+                    tui.append("sys", "（已切换到会话 " + id + "，" + messages.size() + " 条消息）");
+                } catch (Exception e) {
+                    tui.append("sys", "打开失败：" + e.getMessage());
+                }
+            }
+            case "/sessions" -> {
+                List<Sessions.SessionRow> rows = sessions.list(chat.exportHistory());
+                StringBuilder text = new StringBuilder("会话：");
+                for (Sessions.SessionRow row : rows) {
+                    text.append('\n').append(row.current() ? "* " : "  ")
+                            .append(row.id()).append("（").append(row.count()).append(" 条消息）");
+                }
+                tui.append("sys", text.toString());
+            }
+            case "/exit" -> {
+                return true;
+            }
+            default -> tui.append("sys", "未知命令：" + command + "（输入 /help 查看）");
+        }
+        updatePanel(tui, chat, sessions, config, usage);
+        return false;
+    }
+
+    /** 右侧面板：模型、会话、上下文占用与本轮 / 累计 tokens（同原作九行结构）。 */
+    private static void updatePanel(Tui tui, Chat chat, Sessions sessions, Config config, Usage usage) {
+        long ctx;
+        try {
+            ctx = Tui.estimateTokens(JSON.writeValueAsString(chat.exportHistory()));
+        } catch (Exception e) {
+            ctx = 0;
+        }
+        List<String> panel = new ArrayList<>();
+        panel.add("模型  " + config.model());
+        panel.add("会话  " + sessions.currentId());
+        panel.add("──── 上下文 ────");
+        panel.add(ctx + " / " + CONTEXT_WINDOW + " tokens");
+        panel.add((long) Math.ceil((double) ctx / CONTEXT_WINDOW * 100) + "% used");
+        panel.add("──── 本轮 ────");
+        panel.add((usage.round + usage.live) + " tokens");
+        panel.add("──── 累计 ────");
+        panel.add(usage.cum + " tokens");
+        tui.setPanel(panel);
+    }
+
+    /** 退出前保存：default 会话先取个随机名，全部落盘。 */
+    private static void saveOnExit(Chat chat, Sessions sessions, Tui tui) {
+        try {
+            String generatedId = sessions.nameDefault(chat.exportHistory());
+            Sessions.SessionData data = sessions.dump(chat.exportHistory());
+            Path file = Storage.saveSessions(data);
+            tui.append("sys", "（退出前已保存 " + data.sessions().size() + " 个会话到 " + file + "）");
+            if (generatedId != null) {
+                tui.append("sys", "（会话 ID：" + generatedId + "，重启后可用 /load 再用 /open " + generatedId + " 打开）");
+            }
+        } catch (Exception e) {
+            tui.append("sys", "退出前保存失败：" + e.getMessage());
+        }
+    }
+}
