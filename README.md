@@ -32,8 +32,17 @@ mvn -q compile exec:java
 | 5 | 历史压缩 | 压缩问答复用 SPI（零改动） |
 | 6 | 多会话 + 会话持久化 | Message Jackson 多态标注 |
 | 7 | 轻量 TUI + 用量显示 | SPI 扩 UsageUpdate（JLine3 + 手绘双栏） |
+| 8 | 权限模型 + 目录隔离 + 敏感信息 + /undo | Confirm 收口进 Permissions 闸门 |
+| 9 | 任务规划器 + 子 Agent 拆分 | 子 Agent = 隔离上下文一次问答 |
+| 10 | 项目指令 + 可检索长期记忆 | — |
+| 11 | 技能系统 | 技能自带工具预编译注册 + Tools.gated 闸门 |
+| 12 | 代码搜索 + Web 抓取 | — |
+| 13 | 记忆升级（BM25 + 自动唤起） | Bm25 独立成类（Day 14 复用） |
+| 14 | 轻 RAG 知识库 | — |
+| 15 | MCP 接入 | — |
+| 16 | 插件框架 + Web 对话 | Plugin SPI + ServiceLoader drop-in + headless TUI |
 
-Day 8+（权限、TODO、记忆、技能、RAG、MCP、插件）陆续补齐。
+Day 1–16 全部完成（对齐原作已发布的全部日更）。
 
 ## 教程正文
 

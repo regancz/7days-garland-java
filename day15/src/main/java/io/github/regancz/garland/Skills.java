@@ -101,7 +101,7 @@ public final class Skills {
         deactivate();
         for (Tool tool : skill.tools()) {
             Permissions.ensureToolPolicy(tool.name(), Permissions.Policy.ask);
-            Tools.registerTool(tool);
+            Tools.registerTool(Tools.gated(tool)); // 技能自带工具统一过闸门
         }
         if (skill.builtinTools().isEmpty()) {
             Tools.setVisibleTools(null);

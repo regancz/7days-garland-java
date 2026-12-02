@@ -73,6 +73,22 @@ public final class Tools {
         return specs;
     }
 
+
+    /** 给未自带授权的工具加统一闸门（技能 / 插件注册路径用，堵住旁路）。 */
+    public static Tool gated(Tool tool) {
+        return new Tool() {
+            public String name() { return tool.name(); }
+            public String description() { return tool.description(); }
+            public com.fasterxml.jackson.databind.JsonNode parametersSchema() { return tool.parametersSchema(); }
+
+            public String run(java.util.Map<String, Object> args) throws Exception {
+                if (!Permissions.authorize(tool.name())) {
+                    return "已取消执行";
+                }
+                return tool.run(args);
+            }
+        };
+    }
     /** 执行出口：按名字执行工具，返回文本结果；出错返回错误文本（不让对话崩掉）。 */
     public static String execTool(String name, String argsJson) {
         Tool tool = REGISTRY.stream().filter(t -> t.name().equals(name)).findFirst().orElse(null);
