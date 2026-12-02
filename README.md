@@ -40,8 +40,20 @@ mvn -q compile exec:java
 | 14 | 轻 RAG 知识库 | — |
 | 15 | MCP 接入 | — |
 | 16 | 插件框架 + Web 对话 | Plugin SPI + ServiceLoader drop-in + headless TUI |
+| 17 | 多模型路由 | SPI 加 Purpose 通道 + 零产出降级 |
+| 18 | Headless（print / json） | 输出契约 + 退出码；TurnDone 转发修复 |
+| 19 | RPC 与薄 SDK | JSON-RPC + busy 守卫 + 生命周期 |
+| 20 | Plan 模式 | 只读收敛 + 规划纪律 + 可逆切换 |
+| 21 | 并行子代理 | delegate_parallel（顺序汇总 / 失败标注） |
+| 22 | Git 工具组 | status/diff/log + ask 型 commit |
+| 23 | Checkpoints | 会话快照时间旅行 |
+| 24 | 验证回路 | verify 工具 + 改完自验纪律 |
+| 25 | 评测回路 | evals 跑批 + 无痕执行 |
+| 26 | 命令沙箱 | 前缀三层策略 deny/ask/allow |
+| 27 | 打包分发 | garlandpack 清单 + 提示词模板 + 包内技能 |
+| 28 | 统一启动器 | tui/web/print/json/rpc/eval + /capabilities |
 
-Day 1–16 已完成，Day 17+ 陆续补齐。
+Day 1–28 全部完成。
 
 ## MCP 快速上手（Day 15/16）
 

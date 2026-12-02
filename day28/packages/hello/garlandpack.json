@@ -1,0 +1,8 @@
+{
+  "name": "hello",
+  "description": "示例能力包：一条问候提示词 + 一个演示技能",
+  "prompts": {
+    "greet": "请用一句话向我问好，并说明你能帮我做什么。"
+  },
+  "skills": ["greeter"]
+}
