@@ -1,7 +1,6 @@
 # Day 14：轻 RAG 知识库
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 14 的 Java 复刻版教程。代码在 [`day14/`](../day14/)，可独立运行。
+> 代码在 [`day14/`](../day14/)，可独立运行。
 
 ## 当日动机
 
@@ -21,7 +20,7 @@
 ### 采集：正文不进上下文
 
 ```
-rag_add "https://garland.com/post/garland-day5.html"
+rag_add "https://example.com/docs/compression-guide.html"
 → [内部 fetch 全文落盘] → 切块 → 索引
 → 已加入知识库：《Garland Day 5》共 8412 字符 / 14 块
 ```

@@ -1,13 +1,12 @@
 # 7days-garland-java
 
-「7 天从零实现 Garland」系列的 Java 复刻：每天一个可独立运行的
+Garland——从零实现的 Java 版 Agent / Harness 教程：每天一个可独立运行的
 agent/harness 快照，从 REPL 流式对话一路做到工具调用、权限、记忆、
 MCP 与插件。永远是最简单的实现，代码即教材。
 
-> **出处**：本仓库是 [garland/7days-garland](https://github.com/garland/7days-garland)
-> （MIT，Copyright (c) 2020 Dai Jie）的 Java 语言复刻，行为与日更结构对齐原作，
-> 并做一处优化：模型接入层提供多家兼容（Provider SPI）。
-> SPI 设计参考 LangChain4j / Spring AI / Vercel AI SDK / litellm（仅借设计，不抄代码）。
+> **系列定位**：从零实现的 Java 版 Agent / Harness 教程——每天一个能力的最简实现，
+> 从 REPL 流式对话一路做到权限、记忆、RAG、MCP 与插件，代码即教材。
+> 模型接入层提供多家兼容（Provider SPI），可自由切换 OpenAI 兼容系与 Anthropic。
 
 ## 运行
 

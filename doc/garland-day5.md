@@ -1,7 +1,6 @@
 # Day 5：历史压缩
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 5 的 Java 复刻版教程。代码在 [`day5/`](../day5/)，可独立运行。
+> 代码在 [`day5/`](../day5/)，可独立运行。
 
 ## 当日动机
 

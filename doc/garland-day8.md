@@ -1,7 +1,6 @@
 # Day 8：权限模型 + 目录隔离 + 敏感信息 + /undo
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 8 的 Java 复刻版教程。代码在 [`day8/`](../day8/)，可独立运行。
+> 代码在 [`day8/`](../day8/)，可独立运行。
 
 ## 当日动机
 

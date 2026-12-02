@@ -1,7 +1,6 @@
 # Day 16：插件框架 + Web 对话界面（收官）
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 16 的 Java 复刻版教程。代码在 [`day16/`](../day16/)，可独立运行。
+> 代码在 [`day16/`](../day16/)，可独立运行。
 
 ## 当日动机
 

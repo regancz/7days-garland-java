@@ -1,7 +1,6 @@
 # Day 7：轻量 TUI + 用量显示
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 7 的 Java 复刻版教程。代码在 [`day7/`](../day7/)，可独立运行（需要真实终端）。
+> 代码在 [`day7/`](../day7/)，可独立运行（需要真实终端）。
 
 ## 当日动机
 

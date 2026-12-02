@@ -1,7 +1,6 @@
 # Day 1：REPL + 流式多轮对话
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 1 的 Java 复刻版教程。代码在 [`day1/`](../day1/)，可独立运行。
+> 代码在 [`day1/`](../day1/)，可独立运行。
 
 ## 当日动机
 

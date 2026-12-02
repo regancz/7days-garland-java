@@ -1,7 +1,6 @@
 # Day 9：任务规划器 + 子 Agent 拆分
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 9 的 Java 复刻版教程。代码在 [`day9/`](../day9/)，可独立运行。
+> 代码在 [`day9/`](../day9/)，可独立运行。
 
 ## 当日动机
 

@@ -1,7 +1,6 @@
 # Day 12：代码搜索 + Web 抓取
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 12 的 Java 复刻版教程。代码在 [`day12/`](../day12/)，可独立运行。
+> 代码在 [`day12/`](../day12/)，可独立运行。
 
 ## 当日动机
 
@@ -18,7 +17,7 @@
 
 ## 代码走读
 
-### search：ripgrep 的最小复刻
+### search：ripgrep 风格的迷你实现
 
 ```
 匹配 "safepath" 2 行：

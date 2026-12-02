@@ -1,7 +1,6 @@
 # Day 6：多会话 + 会话持久化
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 6 的 Java 复刻版教程。代码在 [`day6/`](../day6/)，可独立运行。
+> 代码在 [`day6/`](../day6/)，可独立运行。
 
 ## 当日动机
 

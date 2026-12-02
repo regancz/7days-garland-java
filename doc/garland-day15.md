@@ -1,7 +1,6 @@
 # Day 15：MCP 工具接入
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 15 的 Java 复刻版教程。代码在 [`day15/`](../day15/)，可独立运行。
+> 代码在 [`day15/`](../day15/)，可独立运行。
 
 ## 当日动机
 

@@ -1,7 +1,6 @@
 # Day 10：项目指令 + 可检索长期记忆
 
-> 本文是 [七天从零实现 Garland](https://github.com/garland/7days-garland)（MIT）
-> Day 10 的 Java 复刻版教程。代码在 [`day10/`](../day10/)，可独立运行。
+> 代码在 [`day10/`](../day10/)，可独立运行。
 
 ## 当日动机
 
